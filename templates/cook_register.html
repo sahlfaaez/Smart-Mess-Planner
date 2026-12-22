@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% block title %}Cook Registration — Smart Mess Planner{% endblock %}
+
+{% block content %}
+<section class="auth-wrapper">
+  <aside class="auth-hero">
+    <div>
+      <span class="hero-badge">&#128104;&#8205;&#127859; Cook Registration</span>
+      <h1>Manage daily menus <span>with precision.</span></h1>
+      <p>
+        Create your cook account to publish 4 food options per meal, view live student
+        availability counts, log plates prepared vs. wasted, and read student reviews.
+      </p>
+
+      <div class="hero-features">
+        <div class="hero-feature-item">
+          <div class="hero-feature-icon">&#127858;</div>
+          <div>
+            <strong>Four Options Per Meal</strong>
+            <small>Update Breakfast, Lunch, and Dinner options whenever needed.</small>
+          </div>
+        </div>
+        <div class="hero-feature-item">
+          <div class="hero-feature-icon">&#128202;</div>
+          <div>
+            <strong>Automatic Plate Calculation</strong>
+            <small>Plates Used is automatically calculated as Prepared &minus; Wasted.</small>
+          </div>
+        </div>
+        <div class="hero-feature-item">
+          <div class="hero-feature-icon">&#128172;</div>
+          <div>
+            <strong>Direct Student Feedback</strong>
+            <small>Read 5-star ratings and written feedback for every meal.</small>
+          </div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <div class="auth-card">
+    <div class="auth-card-header">
+      <span class="role-chip role-chip-cook">Cook Account</span>
+      <h2>Create Cook Account</h2>
+      <p>Fill in all details below to register as a mess cook.</p>
+    </div>
+
+    <form action="{{ url_for('cook_register') }}" method="POST" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="form-group">
+        <label class="form-label" for="full_name">Full Name</label>
+        <input
+          type="text"
+          id="full_name"
+          name="full_name"
+          class="form-control"
+          placeholder="Enter your full name"
+          value="{{ form_values.get('full_name', '') }}"
+          minlength="2"
+          maxlength="120"
+          required
+        >
+      </div>
+
+      <div class="form-grid-2">
+        <div class="form-group">
+          <label class="form-label" for="roll_number">Roll Number</label>
+          <input
+            type="text"
+            id="roll_number"
+            name="roll_number"
+            class="form-control"
+            placeholder="e.g. COOK202601"
+            value="{{ form_values.get('roll_number', '') }}"
+            maxlength="60"
+            required
+          >
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="class_name">Class</label>
+          <input
+            type="text"
+            id="class_name"
+            name="class_name"
+            class="form-control"
+            placeholder="e.g. Mess Staff"
+            value="{{ form_values.get('class_name', '') }}"
+            maxlength="60"
+            required
+          >
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="hostel_bed_number">Hostel Bed Number</label>
+        <input
+          type="text"
+          id="hostel_bed_number"
+          name="hostel_bed_number"
+          class="form-control"
+          placeholder="e.g. Staff Quarters - 04"
+          value="{{ form_values.get('hostel_bed_number', '') }}"
+          maxlength="40"
+          required
+        >
+      </div>
+
+      <div class="form-grid-2">
+        <div class="form-group">
+          <label class="form-label" for="password">Password</label>
+          <div class="input-wrap">
+            <input
+              type="password"
+              id="password"
+              name="password"
+              class="form-control"
+              placeholder="Min. 6 characters"
+              minlength="6"
+              required
+              autocomplete="new-password"
+            >
+            <button type="button" class="pw-toggle" data-toggle-password="password">Show</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="confirm_password">Confirm Password</label>
+          <div class="input-wrap">
+            <input
+              type="password"
+              id="confirm_password"
+              name="confirm_password"
+              class="form-control"
+              placeholder="Re-enter password"
+              minlength="6"
+              required
+              autocomplete="new-password"
+            >
+            <button type="button" class="pw-toggle" data-toggle-password="confirm_password">Show</button>
+          </div>
+          <span id="password-match-hint" class="field-hint"></span>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-teal btn-block" data-loading-text="Creating account...">
+        Register as Cook
+      </button>
+    </form>
+
+    <div class="auth-footer">
+      <span>Already have an account? <a href="{{ url_for('login') }}">Back to Login</a></span>
+      <span>Are you a student? <a href="{{ url_for('student_register') }}">Go to Student Registration</a></span>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}Login — Smart Mess Planner{% endblock %}
+
+{% block content %}
+<section class="auth-wrapper">
+  <aside class="auth-hero">
+    <div>
+      <span class="hero-badge">&#10022; Hostel Dining Made Smarter</span>
+      <h1>Plan meals cleanly. <span>Reduce food waste.</span></h1>
+      <p>
+        Sign in to your Smart Mess Planner account to mark daily meal availability,
+        choose preferred dishes, track prepared vs. wasted plates, and share food feedback.
+      </p>
+
+      <div class="hero-features">
+        <div class="hero-feature-item">
+          <div class="hero-feature-icon">&#127869;</div>
+          <div>
+            <strong>Independent Meal Choices</strong>
+            <small>Select YES or NO separately for Breakfast, Lunch, and Dinner.</small>
+          </div>
+        </div>
+        <div class="hero-feature-item">
+          <div class="hero-feature-icon">&#128104;&#8205;&#127859;</div>
+          <div>
+            <strong>Live Cook Controls</strong>
+            <small>Update 4 daily options per meal and track plate usage automatically.</small>
+          </div>
+        </div>
+        <div class="hero-feature-item">
+          <div class="hero-feature-icon">&#11088;</div>
+          <div>
+            <strong>Student Ratings &amp; Feedback</strong>
+            <small>Share 5-star meal ratings and written reviews directly with the kitchen.</small>
+          </div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <div class="auth-card">
+    <div class="auth-card-header">
+      <span class="role-chip role-chip-student">Student &amp; Cook Portal</span>
+      <h2>Welcome back</h2>
+      <p>Enter your Roll Number, Class, and Password to sign in.</p>
+    </div>
+
+    <form action="{{ url_for('login') }}" method="POST" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="form-group">
+        <label class="form-label" for="roll_number">Roll Number</label>
+        <input
+          type="text"
+          id="roll_number"
+          name="roll_number"
+          class="form-control"
+          placeholder="e.g. CS2026001"
+          value="{{ form_values.get('roll_number', '') }}"
+          required
+          autocomplete="username"
+        >
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="class_name">Class</label>
+        <input
+          type="text"
+          id="class_name"
+          name="class_name"
+          class="form-control"
+          placeholder="e.g. B.Tech CSE - Final Year"
+          value="{{ form_values.get('class_name', '') }}"
+          required
+        >
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="password">Password</label>
+        <div class="input-wrap">
+          <input
+            type="password"
+            id="password"
+            name="password"
+            class="form-control"
+            placeholder="Enter your password"
+            required
+            autocomplete="current-password"
+          >
+          <button type="button" class="pw-toggle" data-toggle-password="password">Show</button>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-teal btn-block" data-loading-text="Signing in...">
+        Sign In to Dashboard
+      </button>
+    </form>
+
+    <div class="auth-footer">
+      <span>New student? <a href="{{ url_for('student_register') }}">Create Student Account</a></span>
+      <span>Kitchen staff? <a href="{{ url_for('cook_register') }}">Create Cook Account</a></span>
+    </div>
+  </div>
+</section>
+{% endblock %}

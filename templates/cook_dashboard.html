@@ -1,0 +1,246 @@
+{% extends "base.html" %}
+{% block title %}Cook Dashboard — Smart Mess Planner{% endblock %}
+
+{% block content %}
+<section class="dashboard-hero">
+  <div>
+    <h1>Kitchen Dashboard &mdash; {{ current_user.full_name }}</h1>
+    <p>
+      Manage the 4 food options per meal, record plates prepared &amp; wasted for <strong>{{ selected_date }}</strong>,
+      and view student reviews.
+    </p>
+  </div>
+
+  <form class="date-form" action="{{ url_for('cook_dashboard') }}" method="GET">
+    <label for="cook-date-select">Record Date</label>
+    <input type="date" id="cook-date-select" name="date" value="{{ selected_date }}" required>
+    <button type="submit" class="btn btn-teal">View</button>
+  </form>
+</section>
+
+{% if db_error %}
+  <div class="alert alert-error" style="margin-bottom:1.5rem;">
+    <div class="alert-body">
+      <span class="alert-icon">!</span>
+      <span>{{ db_error }}</span>
+    </div>
+  </div>
+{% endif %}
+
+{% set icons = {'breakfast': '&#9749;', 'lunch': '&#127835;', 'dinner': '&#127769;'} %}
+
+<!-- A. Manage Meal Food Options -->
+<section class="section-block" id="section-options">
+  <div class="section-header">
+    <div>
+      <h2>A. Manage Meal Food Options</h2>
+      <p>Enter exactly four food options for each meal. Students immediately see the latest saved options.</p>
+    </div>
+  </div>
+
+  <div class="meals-grid">
+    {% for meal in meal_types %}
+      {% set opt_row = options_map.get(meal, {}) %}
+      <article class="card-3d meal-card" data-tilt>
+        <div class="meal-card-header meal-header-{{ meal }}">
+          <div class="meal-title-wrap">
+            <span class="meal-emoji" aria-hidden="true">{{ icons[meal] | safe }}</span>
+            <div>
+              <h3>{{ meal_labels[meal] }}</h3>
+              <span class="meal-time">4 Menu Options</span>
+            </div>
+          </div>
+          <span class="status-badge {{ 'status-yes' if opt_row.get('option_1') else 'status-pending' }}">
+            {{ 'Published' if opt_row.get('option_1') else 'Not Set' }}
+          </span>
+        </div>
+
+        <div class="meal-card-body">
+          <form action="{{ url_for('save_meal_options') }}" method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="meal_type" value="{{ meal }}">
+            <input type="hidden" name="meal_date" value="{{ selected_date }}">
+
+            {% for idx in [1, 2, 3, 4] %}
+              <div class="form-group">
+                <label class="form-label" for="{{ meal }}-opt-{{ idx }}">Food Option {{ idx }}</label>
+                <input
+                  type="text"
+                  id="{{ meal }}-opt-{{ idx }}"
+                  name="option_{{ idx }}"
+                  class="form-control"
+                  maxlength="120"
+                  placeholder="Enter option {{ idx }}"
+                  value="{{ opt_row.get('option_' ~ idx, '') }}"
+                  required
+                >
+              </div>
+            {% endfor %}
+
+            <button type="submit" class="btn btn-primary btn-block" data-loading-text="Updating options...">
+              Update {{ meal_labels[meal] }} Options
+            </button>
+          </form>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- B. Meal Records -->
+<section class="section-block" id="section-records">
+  <div class="section-header">
+    <div>
+      <h2>B. Meal Records ({{ selected_date }})</h2>
+      <p>Available count comes directly from student availability records. Plates Used = Plates Prepared &minus; Plates Wasted.</p>
+    </div>
+  </div>
+
+  <div class="meals-grid">
+    {% for meal in meal_types %}
+      {% set rec = records_map.get(meal, {}) %}
+      {% set avail_count = available_counts.get(meal, 0) %}
+      <article class="card-3d meal-card" data-tilt>
+        <div class="meal-card-header meal-header-{{ meal }}">
+          <div class="meal-title-wrap">
+            <span class="meal-emoji" aria-hidden="true">{{ icons[meal] | safe }}</span>
+            <div>
+              <h3>{{ meal_labels[meal] }}</h3>
+              <span class="meal-time">Attendance &amp; Plate Tracking</span>
+            </div>
+          </div>
+          <span class="status-badge status-yes">{{ avail_count }} Available</span>
+        </div>
+
+        <div class="meal-card-body">
+          <div class="stats-grid">
+            <div class="stat-tile">
+              <span class="stat-num">{{ avail_count }}</span>
+              <span class="stat-label">Available</span>
+            </div>
+            <div class="stat-tile">
+              <span class="stat-num">{{ rec.get('students_ate', 0) }}</span>
+              <span class="stat-label">Ate</span>
+            </div>
+            <div class="stat-tile stat-tile-teal">
+              <span class="stat-num">{{ rec.get('plates_used', 0) }}</span>
+              <span class="stat-label">Used</span>
+            </div>
+            <div class="stat-tile stat-tile-rose">
+              <span class="stat-num">{{ rec.get('plates_wasted', 0) }}</span>
+              <span class="stat-label">Wasted</span>
+            </div>
+          </div>
+
+          <form action="{{ url_for('save_meal_records') }}" method="POST" data-record-form="{{ meal }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="meal_type" value="{{ meal }}">
+            <input type="hidden" name="meal_date" value="{{ selected_date }}">
+
+            <div class="form-group">
+              <label class="form-label" for="{{ meal }}-students-ate">Actual Students Who Ate</label>
+              <input
+                type="number"
+                id="{{ meal }}-students-ate"
+                name="students_ate"
+                class="form-control"
+                min="0"
+                step="1"
+                value="{{ rec.get('students_ate', '') }}"
+                placeholder="e.g. 85"
+                required
+              >
+            </div>
+
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label class="form-label" for="{{ meal }}-prepared">Plates Prepared</label>
+                <input
+                  type="number"
+                  id="{{ meal }}-prepared"
+                  name="plates_prepared"
+                  class="form-control"
+                  min="0"
+                  step="1"
+                  value="{{ rec.get('plates_prepared', '') }}"
+                  placeholder="e.g. 100"
+                  required
+                >
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="{{ meal }}-wasted">Plates Wasted</label>
+                <input
+                  type="number"
+                  id="{{ meal }}-wasted"
+                  name="plates_wasted"
+                  class="form-control"
+                  min="0"
+                  step="1"
+                  value="{{ rec.get('plates_wasted', '') }}"
+                  placeholder="e.g. 8"
+                  required
+                >
+              </div>
+            </div>
+
+            <div class="calc-preview">
+              <span>Calculated Plates Used (Prepared &minus; Wasted)</span>
+              <strong data-plates-used-preview>—</strong>
+            </div>
+
+            <button type="submit" class="btn btn-teal btn-block" data-loading-text="Saving record...">
+              Save {{ meal_labels[meal] }} Record
+            </button>
+          </form>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- C. Student Reviews -->
+<section class="section-block" id="section-reviews">
+  <div class="section-header">
+    <div>
+      <h2>C. Student Reviews</h2>
+      <p>View ratings and written feedback submitted by students for Breakfast, Lunch, and Dinner.</p>
+    </div>
+
+    <div class="filter-tabs" role="tablist" aria-label="Filter reviews by meal">
+      <button type="button" class="tab-btn is-active" data-review-tab="all">All Meals</button>
+      <button type="button" class="tab-btn" data-review-tab="breakfast">Breakfast</button>
+      <button type="button" class="tab-btn" data-review-tab="lunch">Lunch</button>
+      <button type="button" class="tab-btn" data-review-tab="dinner">Dinner</button>
+    </div>
+  </div>
+
+  {% set all_reviews = reviews_by_meal['breakfast'] + reviews_by_meal['lunch'] + reviews_by_meal['dinner'] %}
+  <div class="reviews-grid">
+    {% if all_reviews %}
+      {% for meal in meal_types %}
+        {% for rev in reviews_by_meal[meal] %}
+          <article class="card-3d review-card" data-review-meal="{{ meal }}" data-tilt>
+            <div class="review-card-top">
+              <span class="review-student">{{ rev.student_name }}</span>
+              <span class="review-meal-tag">{{ rev.meal_name }}</span>
+            </div>
+            <div class="review-stars" aria-label="{{ rev.rating }} out of 5 stars">
+              {{ '&#9733;' | safe * rev.rating }}{{ '&#9734;' | safe * (5 - rev.rating) }}
+              <span>{{ rev.rating }} / 5</span>
+            </div>
+            <p class="review-text">{{ rev.feedback }}</p>
+            <span class="review-date">Meal Date: {{ rev.meal_date }}</span>
+          </article>
+        {% endfor %}
+      {% endfor %}
+      <div class="empty-state" id="reviews-empty-filter" style="display:none;">
+        No student reviews found for this meal yet.
+      </div>
+    {% else %}
+      <div class="empty-state">
+        No student reviews have been submitted yet. Reviews will appear here as soon as students rate their meals.
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
